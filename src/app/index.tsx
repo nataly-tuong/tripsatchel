@@ -1,6 +1,6 @@
 import { useAuth, useSignUp } from "@clerk/expo";
 import { useState } from "react";
-import { Button, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Button, StyleSheet, Text, TextInput, View } from "react-native";
 
 export default function MainScreen() {
   const { isLoaded, isSignedIn } = useAuth();
@@ -11,33 +11,60 @@ export default function MainScreen() {
   const [code, setCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
 
+  const showError = (error: any) => {
+    const message =
+      error?.errors?.map((e: any) => e.longMessage || e.message).join("\n") ||
+      error?.message ||
+      "Something went wrong. Please try again.";
+
+    Alert.alert("Sign up failed", message);
+  };
+
   const handleSignUp = async () => {
-    const { error } = await signUp.password({ emailAddress, password });
-    if (error) {
-      // Handle the error in your app.
-      // See https://clerk.com/docs/guides/development/custom-flows/error-handling
-      return;
-    }
+    try {
+      const { error } = await signUp.password({
+        emailAddress: emailAddress.trim(),
+        password,
+      });
 
-    const { error: sendError } = await signUp.verifications.sendEmailCode();
-    if (sendError) {
-      // Handle the error in your app.
-      return;
-    }
+      if (error) {
+        showError(error);
+        return;
+      }
 
-    setIsVerifying(true);
+      const { error: sendError } = await signUp.verifications.sendEmailCode();
+
+      if (sendError) {
+        showError(sendError);
+        return;
+      }
+
+      setIsVerifying(true);
+      Alert.alert(
+        "Verification email sent",
+        "Check your email for the verification code.",
+      );
+    } catch (error) {
+      showError(error);
+    }
   };
 
   const handleVerify = async () => {
-    const { error } = await signUp.verifications.verifyEmailCode({ code });
-    if (error) {
-      // Handle the error in your app.
-      return;
-    }
+    try {
+      const { error } = await signUp.verifications.verifyEmailCode({ code });
 
-    const { error: finalizeError } = await signUp.finalize();
-    if (finalizeError) {
-      // Handle the error in your app.
+      if (error) {
+        showError(error);
+        return;
+      }
+
+      const { error: finalizeError } = await signUp.finalize();
+
+      if (finalizeError) {
+        showError(finalizeError);
+      }
+    } catch (error) {
+      showError(error);
     }
   };
 
@@ -48,7 +75,7 @@ export default function MainScreen() {
   if (isSignedIn) {
     return (
       <View style={styles.container}>
-        <Text>You're signed in</Text>
+        <Text>You're signed in!</Text>
       </View>
     );
   }
@@ -61,8 +88,9 @@ export default function MainScreen() {
           value={code}
           placeholder="Enter your verification code"
           onChangeText={setCode}
-          keyboardType="numeric"
+          keyboardType="number-pad"
         />
+
         <Button title="Verify" onPress={handleVerify} />
       </View>
     );
@@ -73,22 +101,24 @@ export default function MainScreen() {
       <TextInput
         style={styles.input}
         autoCapitalize="none"
+        autoCorrect={false}
         value={emailAddress}
         placeholder="Enter email"
         onChangeText={setEmailAddress}
         keyboardType="email-address"
       />
+
       <TextInput
         style={styles.input}
         value={password}
         placeholder="Enter password"
-        secureTextEntry={true}
+        secureTextEntry
         onChangeText={setPassword}
       />
+
       <Button title="Sign up" onPress={handleSignUp} />
-      {/* Required for sign-up flows on Expo web if your application uses legacy bot sign-up protection.
-      Clerk skips the browser CAPTCHA on iOS and Android.
-      See https://clerk.com/docs/guides/secure/legacy-bot-protection */}
+
+      {/* Required for legacy bot protection on Expo web */}
       <View nativeID="clerk-captcha" />
     </View>
   );
