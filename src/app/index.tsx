@@ -1,4 +1,4 @@
-import { useAuth, useSignUp } from "@clerk/expo";
+import { useAuth, useClerk, useSignUp } from "@clerk/expo";
 import { useState } from "react";
 import { Alert, Button, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -10,6 +10,7 @@ export default function MainScreen() {
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
+  const { signOut } = useClerk();
 
   const showError = (error: any) => {
     const message =
@@ -76,6 +77,7 @@ export default function MainScreen() {
     return (
       <View style={styles.container}>
         <Text>You're signed in!</Text>
+        <Button title="Sign out" onPress={() => signOut()} />
       </View>
     );
   }
